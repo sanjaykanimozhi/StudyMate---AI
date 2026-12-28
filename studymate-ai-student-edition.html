@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudyMate AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f4fb;color:#22243c}
+header{background:linear-gradient(120deg,#4333bd,#927cff);color:white;text-align:center;padding:23px}
+header h1{margin:0}
+.layout{display:flex;min-height:85vh}
+nav{width:210px;background:white;padding:12px;display:flex;flex-direction:column;gap:7px}
+nav button{text-align:left;background:#f0efff;color:#3930a0}
+main{flex:1;padding:16px;min-width:0}
+button{border:0;border-radius:9px;padding:11px;background:#5846d6;color:white;cursor:pointer}
+button:hover{opacity:.85}
+input,textarea,select{width:100%;padding:12px;margin:7px 0 12px;border:1px solid #ccc;border-radius:9px;font:inherit}
+.panel,.card{background:white;padding:17px;border-radius:14px;margin-bottom:13px}
+.page{display:none}.page.show{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.card{cursor:pointer}
+#messages{height:400px;overflow:auto;background:#f0effa;border-radius:12px;padding:12px}
+.msg{padding:12px;border-radius:12px;margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.bot{background:#e5e2ff;color:#222}
+.user{background:#5846d6;color:white;text-align:right}
+.chatbar{display:flex;gap:7px}
+.chatbar input{flex:1;min-width:0}
+.answer{line-height:1.7;white-space:pre-wrap}
+.tag{display:inline-block;background:#eae7ff;color:#4435b3;padding:6px 9px;margin:3px;border-radius:8px}
+footer{text-align:center;padding:15px;color:#888}
+body.dark{background:#121528;color:white}
+.dark nav,.dark .panel,.dark .card{background:#20243d;color:white}
+.dark nav button{background:#343052;color:white}
+.dark input,.dark textarea,.dark select{background:#282c45;color:white;border-color:#555}
+.dark #messages{background:#161a2d}
+.dark .bot{background:#343052;color:white}
+@media(max-width:650px){
+.layout{display:block}
+nav{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}
+main{padding:10px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🤖 StudyMate AI</h1>
+<p>Your Personal Student Learning Assistant</p>
+<p>School • College • IT • Programming • Exams</p>
+</header>
+
+<div class="layout">
+<nav>
+<button onclick="show('home')">🏠 Dashboard</button>
+<button onclick="show('chat')">🤖 Knowledge Chatbot</button>
+<button onclick="show('subjects')">📚 All Subjects</button>
+<button onclick="show('languages')">💻 Programming Languages</button>
+<button onclick="show('exam')">📝 Exam Answers</button>
+<button onclick="show('notes')">📖 My Notes</button>
+<button onclick="show('planner')">📅 Study Planner</button>
+<button onclick="show('about')">👤 About</button>
+<button onclick="document.body.classList.toggle('dark')">🌙 Dark Mode</button>
+</nav>
+
+<main>
+
+<section id="home" class="page show">
+<div class="panel">
+<h2>Welcome to StudyMate AI! 🎓</h2>
+<p>Your learning companion for school, college, IT and programming.</p>
+<p>Ask questions and practise exam-style answers.</p>
+</div>
+<div class="cards">
+<div class="card" onclick="show('chat')">🤖<h3>AI Knowledge Chat</h3>Ask educational questions</div>
+<div class="card" onclick="show('subjects')">📚<h3>School Subjects</h3>Learn all subjects</div>
+<div class="card" onclick="show('languages')">💻<h3>Programming</h3>Learn coding</div>
+<div class="card" onclick="show('exam')">📝<h3>Exam Preparation</h3>Mark-based answers</div>
+<div class="card" onclick="show('notes')">📖<h3>Notes</h3>Save your notes</div>
+<div class="card" onclick="show('planner')">📅<h3>Study Planner</h3>Organise your learning</div>
+</div>
+</section>
+
+<section id="chat" class="page">
+<div class="panel">
+<h2>🤖 StudyMate Knowledge Chatbot</h2>
+<p>Ask about school subjects, college topics or programming.</p>
+<select id="mark">
+<option value="2">2-mark answer</option>
+<option value="5">5-mark answer</option>
+<option value="8" selected>8-mark answer</option>
+<option value="10">10-mark answer</option>
+<option value="full">Detailed explanation</option>
+</select>
+<div id="messages">
+<div class="msg bot">Hello! Welcome to StudyMate AI. Ask me about your subjects, programming languages or college topics. 📚</div>
+</div>
+<div class="chatbar">
+<input id="question" placeholder="Example: What is Python?" onkeydown="if(event.key==='Enter')send()">
+<button onclick="send()">Send</button>
+</div>
+<button onclick="clearChat()" style="margin-top:10px">Clear Chat</button>
+</div>
+</section>
+
+<section id="subjects" class="page">
+<div class="panel">
+<h2>📚 School and College Subjects</h2>
+<div id="subjectList"></div>
+</div>
+</section>
+
+<section id="languages" class="page">
+<div class="panel">
+<h2>💻 Programming Languages Library</h2>
+<input id="langSearch" placeholder="Search programming languages..." oninput="filterLanguages()">
+<div id="languageList"></div>
+</div>
+</section>
+
+<section id="exam" class="page">
+<div class="panel">
+<h2>📝 Exam Answer Generator</h2>
+<input id="examQuestion" placeholder="Enter your question">
+<select id="examMarks">
+<option value="2">2 Marks</option>
+<option value="5">5 Marks</option>
+<option value="8">8 Marks</option>
+<option value="10">10 Marks</option>
+<option value="full">Detailed Answer</option>
+</select>
+<button onclick="generateExam()">Generate Answer</button>
+<div id="examResult" class="answer"></div>
+</div>
+</section>
+
+<section id="notes" class="page">
+<div class="panel">
+<h2>📖 My Notes</h2>
+<input id="noteTitle" placeholder="Note title">
+<textarea id="noteText" placeholder="Write your notes"></textarea>
+<button onclick="saveNote()">Save Note</button>
+<div id="noteList"></div>
+</div>
+</section>
+
+<section id="planner" class="page">
+<div class="panel">
+<h2>📅 Study Planner</h2>
+<input id="task" placeholder="Enter your study task">
+<input id="taskDate" type="date">
+<button onclick="addTask()">Add Task</button>
+<div id="taskList"></div>
+</div>
+</section>
+
+<section id="about" class="page">
+<div class="panel">
+<h2>About StudyMate AI</h2>
+<h3>Created by Sanjayssiddharth</h3>
+<p>A student-focused educational website for school students, college students and IT learners.</p>
+<p>StudyMate AI helps students understand concepts and prepare exam answers.</p>
+<p>Version: Student Knowledge Edition</p>
+</div>
+</section>
+
+</main>
+</div>
+
+<footer>StudyMate AI © 2026 | Created by Sanjayssiddharth</footer>
+
+<script>
+function show(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+document.getElementById(id).classList.add('show');
+}
+
+const subjects=[
+"Mathematics","Physics","Chemistry","Biology","English",
+"History","Geography","Computer Science","Social Science",
+"Environmental Science","Economics","Business Studies",
+"Accountancy","Statistics","Engineering Mathematics",
+"Digital Electronics","Computer Networks","Operating Systems",
+"Database Management Systems","Data Structures",
+"Algorithms","Software Engineering","Artificial Intelligence",
+"Cybersecurity","Web Development","Cloud Computing"
+];
+
+const languages=[
+"Python","Java","C","C++","C#","JavaScript","TypeScript",
+"HTML","CSS","PHP","Ruby","Go","Rust","Swift","Kotlin",
+"Dart","R","SQL","MySQL","PostgreSQL","PL/SQL","MATLAB",
+"Assembly","Fortran","COBOL","Perl","Lua","Scala","Haskell",
+"Prolog","Bash","PowerShell","Objective-C","Solidity",
+"Groovy","Julia","VHDL","Verilog","Elixir","Erlang",
+"F#","Visual Basic","Clojure","Zig","Crystal","Ada"
+];
+
+function renderSubjects(){
+document.getElementById('subjectList').innerHTML=
+subjects.map(s=>'<span class="tag">'+s+'</span>').join('');
+}
+
+function renderLanguages(list=languages){
+document.getElementById('languageList').innerHTML=
+list.map(l=>'<div class="card" onclick=\'askLanguage('+JSON.stringify(l)+')\'><b>'+l+'</b><p>Learn '+l+' programming</p></div>').join('');
+}
+
+function filterLanguages(){
+let q=document.getElementById('langSearch').value.toLowerCase();
+renderLanguages(languages.filter(x=>x.toLowerCase().includes(q)));
+}
+
+function askLanguage(l){
+show('chat');
+document.getElementById('question').value='What is '+l+' programming?';
+send();
+}
+
+const knowledge={
+
+"photosynthesis":{
+title:"Photosynthesis",
+definition:"Photosynthesis is the process by which green plants prepare food using sunlight, water and carbon dioxide.",
+points:[
+"It mainly takes place in the leaves of green plants.",
+"Chlorophyll absorbs energy from sunlight.",
+"Plants absorb water through their roots.",
+"Carbon dioxide enters through tiny openings called stomata.",
+"Glucose is produced and oxygen is released."
+],
+extra:"The simplified chemical equation is: 6CO2 + 6H2O → C6H12O6 + 6O2 (in the presence of light and chlorophyll)."
+},
+
+"gravity":{
+title:"Gravity",
+definition:"Gravity is the force of attraction between objects that have mass.",
+points:[
+"Gravity acts between objects with mass.",
+"It keeps planets in orbit around the Sun.",
+"It keeps the Moon near Earth.",
+"It gives objects weight.",
+"On Earth, gravity pulls objects towards the planet's centre."
+],
+extra:"The approximate acceleration due to gravity near Earth's surface is 9.8 m/s²."
+},
+
+"computer":{
+title:"Computer",
+definition:"A computer is an electronic device that accepts data, processes it and produces information.",
+points:[
+"Input: Data is entered into the computer.",
+"Processing: The CPU processes the data.",
+"Output: Results are displayed.",
+"Storage: Data can be saved for later use.",
+"Computers are used in education, science, business and communication."
+],
+extra:"The main components include the CPU, memory, storage and input/output devices."
+},
+
+"algorithm":{
+title:"Algorithm",
+definition:"An algorithm is a finite sequence of clear steps used to solve a problem.",
+points:[
+"It has a definite beginning and ending.",
+"Each step should be clear.",
+"It accepts input when required.",
+"It processes the input.",
+"It produces an output.",
+"It should finish after a finite number of steps."
+],
+extra:"Example: To add two numbers, accept A and B, calculate A+B, and display the result."
+},
+
+"database":{
+title:"Database",
+definition:"A database is an organised collection of related data that can be stored, managed and retrieved.",
+points:[
+"Databases store information systematically.",
+"They allow users to insert data.",
+"They allow users to update records.",
+"They allow users to search and retrieve information.",
+"They help maintain organised information.",
+"Database systems can provide security and access control."
+],
+extra:"Examples include MySQL, PostgreSQL, Oracle Database and Microsoft SQL Server."
+},
+
+"html":{
+title:"HTML",
+definition:"HTML stands for HyperText Markup Language. It is the standard markup language used to structure web pages.",
+points:[
+"HTML defines the structure of a webpage.",
+"It uses elements represented by tags.",
+"Headings use h1 to h6 elements.",
+"Paragraphs use the p element.",
+"Links use the a element.",
+"Images use the img element.",
+"Forms can collect information from users."
+],
+extra:'Example: <h1>Hello World</h1><p>My first webpage</p>'
+},
+
+"css":{
+title:"CSS",
+definition:"CSS stands for Cascading Style Sheets. It is used to control the appearance and layout of web pages.",
+points:[
+"CSS changes text colours and fonts.",
+"It controls backgrounds.",
+"It controls spacing and borders.",
+"It supports responsive layouts.",
+"It can arrange content using Flexbox and Grid.",
+"It can create transitions and animations."
+],
+extra:"Example: p { color: blue; font-size: 18px; }"
+},
+
+"javascript":{
+title:"JavaScript",
+definition:"JavaScript is a programming language commonly used to make web pages interactive.",
+points:[
+"It can respond to button clicks.",
+"It can validate form input.",
+"It can update webpage content.",
+"It supports variables and functions.",
+"It supports arrays and objects.",
+"It can communicate with web servers.",
+"It is also used for server-side development."
+],
+extra:'Example: let name = "Student"; console.log("Hello " + name);'
+},
+
+"python":{
+title:"Python",
+definition:"Python is a high-level, general-purpose programming language known for its readable syntax.",
+points:[
+"Python is relatively easy to read and learn.",
+"It supports object-oriented programming.",
+"It supports functions and modules.",
+"It is used in data science.",
+"It is used in artificial intelligence.",
+"It is used in automation and web development.",
+"It has a large collection of libraries."
+],
+extra:'Example:\nname = "Student"\nprint("Hello", name)'
+},
+
+"java":{
+title:"Java",
+definition:"Java is a high-level, class-based, object-oriented programming language designed to run on different platforms through the Java Virtual Machine.",
+points:[
+"Java supports object-oriented programming.",
+"It uses classes and objects.",
+"It provides exception handling.",
+"It supports multithreading.",
+"It has automatic memory management.",
+"It is used in enterprise applications.",
+"It is also used in Android development."
+],
+extra:'Example:\nclass Main {\n public static void main(String[] args) {\n  System.out.println("Hello World");\n }\n}'
+},
+
+"c":{
+title:"C Programming",
+definition:"C is a general-purpose procedural programming language widely used in system programming and software development.",
+points:[
+"C is a procedural language.",
+"It supports functions.",
+"It supports pointers.",
+"It provides arrays and structures.",
+"It offers low-level memory access.",
+"It is used in operating systems and embedded systems."
+],
+extra:'#include <stdio.h>\nint main(){\n printf("Hello World");\n return 0;\n}'
+},
+
+"c++":{
+title:"C++",
+definition:"C++ is a general-purpose programming language that supports procedural, object-oriented and generic programming.",
+points:[
+"C++ supports classes and objects.",
+"It supports inheritance and polymorphism.",
+"It supports templates.",
+"It provides pointers and references.",
+"It is used in games and performance-intensive software.",
+"It has a large standard library."
+],
+extra:'#include <iostream>\nusing namespace std;\nint main(){\n cout << "Hello World";\n return 0;\n}'
+},
+
+"sql":{
+title:"SQL",
+definition:"SQL stands for Structured Query Language. It is used to communicate with relational databases.",
+points:[
+"SELECT retrieves records.",
+"INSERT adds new records.",
+"UPDATE changes existing records.",
+"DELETE removes records.",
+"CREATE creates database objects.",
+"SQL can filter and sort information.",
+"It is widely used in database management."
+],
+extra:"Example: SELECT * FROM Students;"
+},
+
+"data structures":{
+title:"Data Structures",
+definition:"A data structure is a method of organising and storing data so that it can be accessed and modified efficiently.",
+points:[
+"Arrays store elements in indexed positions.",
+"Linked lists connect elements using links.",
+"Stacks follow the Last In, First Out principle.",
+"Queues follow the First In, First Out principle.",
+"Trees represent hierarchical information.",
+"Graphs represent connections between objects.",
+"Hash tables support key-based access."
+],
+extra:"Data structures help improve the efficiency of computer programs."
+},
+
+"operating system":{
+title:"Operating System",
+definition:"An operating system is system software that manages computer hardware and software resources.",
+points:[
+"It manages processes.",
+"It manages memory.",
+"It manages files.",
+"It controls input and output devices.",
+"It provides a user interface.",
+"It helps applications communicate with hardware."
+],
+extra:"Examples include Windows, Linux, macOS, Android and iOS."
+},
+
+"artificial intelligence":{
+title:"Artificial Intelligence",
+definition:"Artificial Intelligence (AI) is a field of computer science that develops systems capable of performing tasks that normally require human intelligence.",
+points:[
+"AI can process information.",
+"It can recognise patterns.",
+"It can support decision-making.",
+"Machine learning is one area of AI.",
+"AI is used in education.",
+"It is used in healthcare and transportation.",
+"It can support language and image processing."
+],
+extra:"AI systems vary widely in their capabilities and limitations."
+},
+
+"loop":{
+title:"Loop",
+definition:"A loop is a programming structure that repeats a block of instructions while a condition is satisfied or for a specified number of iterations.",
+points:[
+"A for loop commonly repeats over a sequence or range.",
+"A while loop repeats while a condition is true.",
+"Loops reduce repeated code.",
+"Loops can process collections of data.",
+"An incorrect condition can cause an infinite loop."
+],
+extra:"Python example:\nfor i in range(5):\n print(i)"
+},
+
+"variable":{
+title:"Variable",
+definition:"A variable is a named storage location used by a program to hold a value.",
+points:[
+"Variables have names.",
+"They hold data.",
+"The value may change during program execution.",
+"Different languages have different declaration rules.",
+"Variables can hold numbers, text and other data types."
+],
+extra:'Python example: age = 15'
+},
+
+"function":{
+title:"Function",
+definition:"A function is a reusable block of code designed to perform a particular task.",
+points:[
+"Functions help organise programs.",
+"They reduce repeated code.",
+"They can receive parameters.",
+"They can return values.",
+"They make programs easier to maintain."
+],
+extra:"Python example:\ndef greet():\n print('Hello')\ngreet()"
+},
+
+"oop":{
+title:"Object-Oriented Programming",
+definition:"Object-oriented programming is a programming approach that organises software around objects containing data and behaviour.",
+points:[
+"Class: A blueprint for creating objects.",
+"Object: An instance of a class.",
+"Encapsulation: Combining data and methods.",
+"Inheritance: Reusing features from another class.",
+"Polymorphism: Supporting different forms of behaviour.",
+"Abstraction: Hiding unnecessary implementation details."
+],
+extra:"OOP is supported by languages such as Java, C++, Python and C#."
+},
+
+"network":{
+title:"Computer Network",
+definition:"A computer network is a group of interconnected devices that communicate and share resources.",
+points:[
+"Networks allow data sharing.",
+"They support communication.",
+"LAN covers a limited geographical area.",
+"WAN covers large geographical areas.",
+"Routers help forward network traffic.",
+"Networks support internet access."
+],
+extra:"Examples include LAN, WAN, MAN and personal area networks."
+}
+};
+
+// Match whole words only, so "c" does not match "science"
+function hasWord(text,word){
+let w=word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+if(word.length>3)w=w.replace(/s$/,'')+'s?';
+return new RegExp('(^|[^a-z0-9+#/-])'+w+'($|[^a-z0-9+#/-])').test(text.toLowerCase());
+}
+
+function findKnowledge(q){
+let keys=Object.keys(knowledge).sort((a,b)=>b.length-a.length);
+return keys.find(k=>hasWord(q,k));
+}
+
+function languageAnswer(name){
+let lower=name.toLowerCase();
+let data={
+python:"High-level language, used for AI, automation, data science and web development.",
+java:"Object-oriented language used for enterprise software and Android development.",
+javascript:"Web programming language used for interactive websites and server-side applications.",
+typescript:"A JavaScript-based language that adds static type checking.",
+html:"Markup language used to structure web pages.",
+css:"Style sheet language used to design web pages.",
+sql:"Language used to query and manage relational databases.",
+c:"Procedural language used in system programming and embedded development.",
+"c++":"Multi-paradigm language used in games, systems and performance-intensive applications.",
+"c#":"Object-oriented language used in .NET applications and game development.",
+php:"Server-side scripting language commonly used in web development.",
+ruby:"General-purpose language known for readable syntax and web development.",
+go:"Compiled language designed for simplicity and concurrent programming.",
+rust:"Systems programming language focused on memory safety and performance.",
+swift:"Programming language used to develop Apple platform applications.",
+kotlin:"Modern language commonly used for Android development.",
+dart:"Programming language used with Flutter for cross-platform applications."
+};
+let description=data[lower]||"A programming language or technology used in software development. Its exact uses depend on the language and its ecosystem.";
+return {
+title:name+" Programming",
+definition:name+" is a programming language or development technology used to create software and applications. "+description,
+points:[
+"Learn its syntax and basic rules.",
+"Understand variables and data types.",
+"Practise operators and expressions.",
+"Learn conditional statements.",
+"Study loops and repetition.",
+"Understand functions and reusable code.",
+"Practise with small projects."
+],
+extra:"Study its official documentation and practise writing programs to develop your skills."
+};
+}
+
+function makeAnswer(data,marks){
+let result="QUESTION: What is "+data.title+"?\n\n";
+result+="DEFINITION:\n"+data.definition+"\n\n";
+if(marks==="2"){
+result+="2-MARK ANSWER:\n"+data.definition;
+return result;
+}
+let count=marks==="5"?4:marks==="8"?6:marks==="10"?7:data.points.length;
+result+=(marks==="full"?"DETAILED ANSWER:\n":"ANSWER ("+marks+" MARKS):\n");
+data.points.slice(0,count).forEach((p,i)=>{
+result+=(i+1)+". "+p+"\n";
+});
+if(marks==="8"||marks==="10"||marks==="full"){
+result+="\nEXAMPLE / ADDITIONAL INFORMATION:\n"+data.extra;
+}
+result+="\n\nCONCLUSION:\n"+data.title+" is an important topic. Understanding its concepts and applications helps students develop their knowledge.";
+return result;
+}
+
+function answerQuestion(q,marks){
+let key=findKnowledge(q);
+let data=key?knowledge[key]:null;
+
+if(!data){
+let language=languages.find(l=>hasWord(q,l));
+if(language)data=languageAnswer(language);
+}
+
+if(!data){
+let lower=q.toLowerCase();
+if(/\b(hello|hi|hey)\b/.test(lower)){
+return "Hello! Welcome to StudyMate AI! Ask me an educational question about school subjects, college topics or programming languages.";
+}
+if(lower.includes("programming language")){
+return "A programming language is a formal language used to write instructions that a computer can execute. Examples include Python, Java, C, C++, JavaScript and many others.";
+}
+return "I don't have a built-in answer for that question yet.\n\nTry asking about:\n• Python, Java, C or C++\n• HTML, CSS or JavaScript\n• Algorithms and Data Structures\n• Computer Networks\n• Operating Systems\n• Photosynthesis or Gravity\n\nThis is an offline knowledge chatbot. Its built-in library is limited and does not have the unlimited knowledge of an online AI service.";
+}
+return makeAnswer(data,marks);
+}
+
+function addMessage(text,type){
+let d=document.createElement('div');
+d.className='msg '+type;
+d.textContent=text;
+let box=document.getElementById('messages');
+box.appendChild(d);
+box.scrollTop=box.scrollHeight;
+}
+
+function send(){
+let input=document.getElementById('question');
+let q=input.value.trim();
+if(!q)return;
+input.value="";
+addMessage(q,'user');
+let marks=document.getElementById('mark').value;
+addMessage(answerQuestion(q,marks),'bot');
+}
+
+function clearChat(){
+document.getElementById('messages').innerHTML='';
+addMessage("Chat cleared. Ask a new educational question!",'bot');
+}
+
+function generateExam(){
+let q=document.getElementById('examQuestion').value.trim();
+if(!q){alert("Enter a question");return}
+let marks=document.getElementById('examMarks').value;
+document.getElementById('examResult').textContent=answerQuestion(q,marks);
+}
+
+let notes=JSON.parse(localStorage.getItem('smNotes')||'[]');
+function saveNote(){
+let title=document.getElementById('noteTitle').value.trim();
+let body=document.getElementById('noteText').value.trim();
+if(!title||!body){alert("Enter title and note");return}
+notes.push({title,body});
+localStorage.setItem('smNotes',JSON.stringify(notes));
+document.getElementById('noteTitle').value='';
+document.getElementById('noteText').value='';
+renderNotes();
+}
+function renderNotes(){
+let box=document.getElementById('noteList');
+box.innerHTML='';
+notes.forEach((n,i)=>{
+let d=document.createElement('div');
+d.className='card';
+let h=document.createElement('h3');h.textContent=n.title;
+let p=document.createElement('p');p.textContent=n.body;
+let b=document.createElement('button');b.textContent='Delete';
+b.onclick=()=>{
+notes.splice(i,1);
+localStorage.setItem('smNotes',JSON.stringify(notes));
+renderNotes();
+};
+d.append(h,p,b);box.append(d);
+});
+}
+
+let tasks=JSON.parse(localStorage.getItem('smTasks')||'[]');
+function addTask(){
+let name=document.getElementById('task').value.trim();
+if(!name){alert("Enter a task");return}
+tasks.push({name,date:document.getElementById('taskDate').value});
+localStorage.setItem('smTasks',JSON.stringify(tasks));
+document.getElementById('task').value='';
+renderTasks();
+}
+function renderTasks(){
+let box=document.getElementById('taskList');
+box.innerHTML='';
+tasks.forEach((t,i)=>{
+let d=document.createElement('div');
+d.className='card';
+let p=document.createElement('p');
+p.textContent=t.name+" — "+(t.date||"No date");
+let b=document.createElement('button');b.textContent='Remove';
+b.onclick=()=>{
+tasks.splice(i,1);
+localStorage.setItem('smTasks',JSON.stringify(tasks));
+renderTasks();
+};
+d.append(p,b);box.append(d);
+});
+}
+
+renderSubjects();
+renderLanguages();
+renderNotes();
+renderTasks();
+</script>
+</body>
+</html>
